@@ -1,0 +1,587 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Document,
+  Page,
+  Text,
+  View,
+  StyleSheet,
+  pdf,
+} from "@react-pdf/renderer";
+import {
+  Packer,
+  Document as DocxDocument,
+  Paragraph,
+  TextRun,
+  HeadingLevel,
+  AlignmentType,
+} from "docx";
+import { saveAs } from "file-saver";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { FileText, Download, Eye } from "lucide-react";
+import { toast } from "sonner";
+
+// PDF Styles
+const styles = StyleSheet.create({
+  page: { 
+    padding: 40, 
+    fontSize: 11, 
+    lineHeight: 1.5, 
+    backgroundColor: "#fff",
+    fontFamily: "Helvetica"
+  },
+  header: {
+    alignItems: "center",
+    marginBottom: 30,
+    paddingBottom: 20,
+    borderBottom: "3px solid #2962FF",
+  },
+  companyName: { 
+    fontSize: 28, 
+    color: "#2962FF", 
+    fontWeight: "bold",
+    marginBottom: 2
+  },
+  subtitle: { 
+    fontSize: 11, 
+    color: "#666", 
+    textAlign: "center", 
+    marginBottom: 15 
+  },
+  documentTitle: { 
+    fontSize: 26, 
+    color: "#1a237e", 
+    textAlign: "center",
+    fontWeight: "bold",
+    letterSpacing: 2
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 20,
+    marginBottom: 12,
+    paddingBottom: 8,
+    borderBottom: "2px solid #2962FF",
+  },
+  sectionNumber: {
+    fontSize: 16,
+    color: "#2962FF",
+    fontWeight: "bold",
+    marginRight: 8,
+    width: 25,
+  },
+  sectionTitle: { 
+    fontSize: 14, 
+    color: "#1a237e", 
+    fontWeight: "bold",
+    flex: 1
+  },
+  text: { 
+    marginBottom: 8, 
+    color: "#333",
+    fontSize: 11
+  },
+  label: {
+    fontWeight: "bold",
+    color: "#2962FF",
+    marginRight: 4,
+  },
+  infoGrid: {
+    flexDirection: "row",
+    marginBottom: 12,
+  },
+  infoCol: {
+    flex: 1,
+    marginRight: 20,
+  },
+  bullet: { 
+    flexDirection: "row", 
+    marginLeft: 15, 
+    marginBottom: 10,
+    alignItems: "flex-start"
+  },
+  bulletPoint: { 
+    width: 15, 
+    fontSize: 12,
+    color: "#2962FF",
+    fontWeight: "bold"
+  },
+  bulletText: {
+    flex: 1,
+    color: "#333"
+  },
+  signatureSection: {
+    marginTop: 30,
+    paddingTop: 20,
+    borderTop: "1px solid #ddd",
+  },
+  signatureGroup: {
+    marginTop: 15,
+    marginBottom: 25,
+  },
+  signatureLabel: {
+    fontSize: 11,
+    fontWeight: "bold",
+    marginBottom: 15,
+    color: "#333"
+  },
+  signatureLine: {
+    width: 180,
+    borderTop: "1px solid #000",
+    paddingTop: 5,
+    fontSize: 10,
+  },
+  footer: {
+    marginTop: 40,
+    textAlign: "center",
+    paddingTop: 20,
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#2962FF",
+  },
+  costBox: {
+    marginTop: 15,
+    padding: 12,
+    backgroundColor: "#f5f5f5",
+    borderLeft: "4px solid #2962FF",
+  },
+  costRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 6,
+  },
+  costLabel: {
+    fontSize: 11,
+    color: "#333"
+  },
+  costValue: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: "#1a237e"
+  },
+});
+
+export default function Home() {
+  const [clientName, setClientName] = useState("ABC Consultancy Pvt. Ltd.");
+  const [clientAddress, setClientAddress] = useState("Putalisadak, Kathmandu");
+  const [clientContactPerson, setClientContactPerson] = useState("Mr. Ram Bahadur");
+  const [projectName, setProjectName] = useState("Consultancy Management System");
+  const [totalCost, setTotalCost] = useState("150000");
+  const [vatIncluded, setVatIncluded] = useState(false);
+  const [includeAMC, setIncludeAMC] = useState(true);
+  const [previewBlob, setPreviewBlob] = useState<string | null>(null);
+
+  const companyName = "NepaTronix Engineering Solution Pvt. Ltd.";
+
+  // Shared PDF Document Component
+  const PDFDocument = () => (
+    <Document>
+      {/* Cover Page */}
+      <Page size="A4" style={styles.page}>
+        <View style={{ marginTop: 100, alignItems: "center" }}>
+          {/* Logo/Company Header */}
+          <View style={{ marginBottom: 80, alignItems: "center" }}>
+            <Text style={{ fontSize: 14, color: "#2962FF", fontWeight: "bold", marginBottom: 8 }}>━━━━━━━━━━━━━━━━━</Text>
+            <Text style={{ fontSize: 36, color: "#2962FF", fontWeight: "bold", marginBottom: 4 }}>NepaTronix</Text>
+            <Text style={{ fontSize: 14, color: "#666", marginBottom: 20 }}>Engineering Solution Pvt. Ltd.</Text>
+            <Text style={{ fontSize: 11, color: "#999" }}>Kupandole, Lalitpur | Nepal</Text>
+            <Text style={{ fontSize: 14, color: "#2962FF", fontWeight: "bold", marginTop: 8 }}>━━━━━━━━━━━━━━━━━</Text>
+          </View>
+
+          {/* Main Title */}
+          <Text style={{ fontSize: 44, color: "#1a237e", fontWeight: "bold", textAlign: "center", marginBottom: 40, letterSpacing: 1.5 }}>SERVICE</Text>
+          <Text style={{ fontSize: 44, color: "#1a237e", fontWeight: "bold", textAlign: "center", marginBottom: 60, letterSpacing: 1.5 }}>AGREEMENT</Text>
+
+          {/* Divider */}
+          <View style={{ width: 200, height: 2, backgroundColor: "#2962FF", marginBottom: 60 }} />
+
+          {/* Client Info */}
+          <View style={{ width: "100%", marginBottom: 40 }}>
+            <Text style={{ fontSize: 12, color: "#666", marginBottom: 8 }}>Prepared For:</Text>
+            <Text style={{ fontSize: 16, color: "#1a237e", fontWeight: "bold", marginBottom: 4 }}>{clientName}</Text>
+            <Text style={{ fontSize: 11, color: "#666" }}>{clientAddress}</Text>
+          </View>
+
+          {/* Date */}
+          <View style={{ marginTop: 80 }}>
+            <Text style={{ fontSize: 11, color: "#666", textAlign: "center" }}>Date: {new Date().toLocaleDateString("en-GB")}</Text>
+          </View>
+        </View>
+      </Page>
+
+      {/* Content Page */}
+      <Page size="A4" style={styles.page}>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.companyName}>NepaTronix</Text>
+          <Text style={styles.subtitle}>Engineering Solution Pvt. Ltd.</Text>
+          <Text style={styles.subtitle}>Kupandole, Lalitpur | Nepal</Text>
+          <Text style={styles.documentTitle}>SERVICE AGREEMENT</Text>
+        </View>
+
+        {/* Parties Section */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionNumber}>1.</Text>
+          <Text style={styles.sectionTitle}>PARTIES</Text>
+        </View>
+        <Text style={styles.text}>This Service Agreement is entered into between:</Text>
+        <View style={styles.bullet}>
+          <Text style={styles.bulletPoint}>•</Text>
+          <View style={styles.bulletText}>
+            <Text><Text style={styles.label}>Service Provider:</Text> {companyName}</Text>
+            <Text style={{ fontSize: 10, color: "#666" }}>Kupandole, Lalitpur, Nepal</Text>
+          </View>
+        </View>
+        <View style={styles.bullet}>
+          <Text style={styles.bulletPoint}>•</Text>
+          <View style={styles.bulletText}>
+            <Text><Text style={styles.label}>Client:</Text> {clientName}</Text>
+            <Text style={{ fontSize: 10, color: "#666" }}>{clientAddress}</Text>
+          </View>
+        </View>
+        <Text style={{ ...styles.text, marginTop: 12 }}>Date: {new Date().toLocaleDateString("en-GB")}</Text>
+
+        {/* Project Details Section */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionNumber}>2.</Text>
+          <Text style={styles.sectionTitle}>PROJECT DETAILS</Text>
+        </View>
+        <View style={styles.bullet}>
+          <Text style={styles.bulletPoint}>•</Text>
+          <View style={styles.bulletText}>
+            <Text><Text style={styles.label}>Project Name:</Text> {projectName}</Text>
+          </View>
+        </View>
+        <View style={styles.bullet}>
+          <Text style={styles.bulletPoint}>•</Text>
+          <View style={styles.bulletText}>
+            <Text><Text style={styles.label}>Scope:</Text> Full automation system including CRM, HR, Attendance, Finance, Payroll, and Analytics</Text>
+          </View>
+        </View>
+
+        {/* Cost Section */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionNumber}>3.</Text>
+          <Text style={styles.sectionTitle}>PROJECT COST & PAYMENT TERMS</Text>
+        </View>
+        <View style={styles.costBox}>
+          <View style={styles.costRow}>
+            <Text style={styles.costLabel}>Project Cost:</Text>
+            <Text style={styles.costValue}>NPR {Number(totalCost).toLocaleString()}</Text>
+          </View>
+          {!vatIncluded && (
+            <View style={styles.costRow}>
+              <Text style={styles.costLabel}>VAT (13%):</Text>
+              <Text style={styles.costValue}>NPR {(Number(totalCost) * 0.13).toLocaleString()}</Text>
+            </View>
+          )}
+          <View style={{ ...styles.costRow, marginTop: 8, paddingTop: 8, borderTop: "1px solid #ddd" }}>
+            <Text style={{ ...styles.costLabel, fontWeight: "bold" }}>Grand Total:</Text>
+            <Text style={{ ...styles.costValue, fontSize: 12 }}>NPR {(Number(totalCost) * (vatIncluded ? 1 : 1.13)).toLocaleString()}</Text>
+          </View>
+        </View>
+
+        <Text style={{ ...styles.text, marginTop: 14, fontWeight: "bold" }}>Payment Schedule:</Text>
+        <View style={styles.bullet}>
+          <Text style={styles.bulletPoint}>•</Text>
+          <Text style={styles.bulletText}>40% – Advance payment to initiate project</Text>
+        </View>
+        <View style={styles.bullet}>
+          <Text style={styles.bulletPoint}>•</Text>
+          <Text style={styles.bulletText}>30% – After core modules completion</Text>
+        </View>
+        <View style={styles.bullet}>
+          <Text style={styles.bulletPoint}>•</Text>
+          <Text style={styles.bulletText}>30% – After final delivery & training</Text>
+        </View>
+
+        {/* Scope Section */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionNumber}>4.</Text>
+          <Text style={styles.sectionTitle}>SCOPE OF WORK</Text>
+        </View>
+        {[
+          "Admin Panel & Multi-role Access",
+          "CRM (Leads, Clients, Case Files)",
+          "HR & Employee Management",
+          "GPS-based Attendance System",
+          "Finance & Invoicing Module",
+          "Payroll Automation System",
+          "Analytics & Reporting Dashboard",
+          "Deployment, Training & Documentation"
+        ].map((item, i) => (
+          <View key={i} style={styles.bullet}>
+            <Text style={styles.bulletPoint}>•</Text>
+            <Text style={styles.bulletText}>{item}</Text>
+          </View>
+        ))}
+
+        {/* Support Section */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionNumber}>5.</Text>
+          <Text style={styles.sectionTitle}>SUPPORT & WARRANTY</Text>
+        </View>
+        <View style={styles.bullet}>
+          <Text style={styles.bulletPoint}>•</Text>
+          <Text style={styles.bulletText}>Full training for staff (online/offline)</Text>
+        </View>
+        <View style={styles.bullet}>
+          <Text style={styles.bulletPoint}>•</Text>
+          <Text style={styles.bulletText}>2 months free maintenance & bug fixes</Text>
+        </View>
+        {includeAMC && (
+          <View style={styles.bullet}>
+            <Text style={styles.bulletPoint}>•</Text>
+            <Text style={styles.bulletText}>Optional Annual Maintenance Contract (AMC): 20% per year</Text>
+          </View>
+        )}
+
+        {/* Signatures Section */}
+        <View style={styles.signatureSection}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionNumber}>6.</Text>
+            <Text style={styles.sectionTitle}>AUTHORIZED SIGNATURES</Text>
+          </View>
+
+          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+            <View style={styles.signatureGroup}>
+              <Text style={styles.signatureLabel}>For Service Provider:</Text>
+              <Text style={{ fontSize: 10, color: "#666", marginBottom: 12 }}>NepaTronix Engineering Solution Pvt. Ltd.</Text>
+              <View style={styles.signatureLine}></View>
+              <Text style={{ fontSize: 9, color: "#333", marginTop: 4 }}>Name: Razu Shrestha</Text>
+              <Text style={{ fontSize: 9, color: "#333" }}>Position: Director</Text>
+              <Text style={{ fontSize: 9, color: "#666", marginTop: 4 }}>Date: _______________</Text>
+            </View>
+
+            <View style={styles.signatureGroup}>
+              <Text style={styles.signatureLabel}>For Client:</Text>
+              <Text style={{ fontSize: 10, color: "#666", marginBottom: 12 }}>{clientName}</Text>
+              <View style={styles.signatureLine}></View>
+              <Text style={{ fontSize: 9, color: "#333", marginTop: 4 }}>Name: {clientContactPerson}</Text>
+              <Text style={{ fontSize: 9, color: "#333" }}>Position: _____________________</Text>
+              <Text style={{ fontSize: 9, color: "#666", marginTop: 4 }}>Date: _______________</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Footer */}
+        <Text style={styles.footer}>Thank You!</Text>
+      </Page>
+
+        {/* Closing Page */}
+        <Page size="A4" style={styles.page}>
+          <View style={{ marginTop: 120, alignItems: "center", height: "100%" }}>
+            {/* Decorative Line */}
+            <View style={{ width: 120, height: 3, backgroundColor: "#2962FF", marginBottom: 40 }} />
+
+            {/* Main Message */}
+            <Text style={{ fontSize: 48, color: "#1a237e", fontWeight: "bold", textAlign: "center", marginBottom: 30, letterSpacing: 1 }}>Thank You!</Text>
+
+            {/* Subtitle */}
+            <Text style={{ fontSize: 16, color: "#666", textAlign: "center", marginBottom: 50 }}>We look forward to partnering with you</Text>
+
+            {/* Contact Section */}
+            <View style={{ backgroundColor: "#f5f5f5", padding: 25, borderRadius: 8, width: "80%", marginBottom: 50 }}>
+              <Text style={{ fontSize: 12, color: "#2962FF", fontWeight: "bold", marginBottom: 15, textAlign: "center" }}>Contact Information</Text>
+            
+              <View style={{ marginBottom: 12 }}>
+                <Text style={{ fontSize: 11, fontWeight: "bold", color: "#333" }}>NepaTronix Engineering Solution Pvt. Ltd.</Text>
+                <Text style={{ fontSize: 10, color: "#666", marginTop: 4 }}>Kupandole, Lalitpur</Text>
+                <Text style={{ fontSize: 10, color: "#666" }}>Nepal</Text>
+              </View>
+
+              <View style={{ paddingTop: 12, borderTop: "1px solid #ddd" }}>
+                <Text style={{ fontSize: 10, color: "#333", marginBottom: 6 }}>📞 Phone: +977-1-XXXX-XXXX</Text>
+                <Text style={{ fontSize: 10, color: "#333", marginBottom: 6 }}>✉ Email: info@nepatronix.com</Text>
+                <Text style={{ fontSize: 10, color: "#333" }}>🌐 Website: www.nepatronix.com</Text>
+              </View>
+            </View>
+
+            {/* Footer Message */}
+            <View style={{ marginTop: "auto", marginBottom: 30, alignItems: "center" }}>
+              <Text style={{ fontSize: 10, color: "#999", textAlign: "center", marginBottom: 8 }}>Signature Date: _______________</Text>
+              <Text style={{ fontSize: 9, color: "#bbb", textAlign: "center" }}>© {new Date().getFullYear()} NepaTronix Engineering Solution Pvt. Ltd. All rights reserved.</Text>
+            </View>
+          </View>
+        </Page>
+      </Document>
+    );
+
+  // Generate Preview
+  const generatePreview = async () => {
+    const blob = await pdf(<PDFDocument />).toBlob();
+    setPreviewBlob(URL.createObjectURL(blob));
+    toast.success("Preview ready!");
+  };
+
+  // Download PDF
+  const downloadPDF = async () => {
+    const blob = await pdf(<PDFDocument />).toBlob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${clientName.replace(/[^a-z0-9]/gi, "_")}_Service_Agreement.pdf`;
+    link.click();
+    toast.success("PDF downloaded!");
+  };
+
+  // Download DOCX
+  const downloadDOCX = async () => {
+    const doc = new DocxDocument({
+      sections: [{
+        children: [
+          new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "NepaTronix", bold: true, size: 48, color: "2962FF" })] }),
+          new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Engineering Solution Pvt. Ltd.", size: 36 })] }),
+          new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 600 }, children: [new TextRun({ text: "SERVICE AGREEMENT", bold: true, size: 56 })] }),
+
+          new Paragraph({ text: "1. PARTIES", heading: HeadingLevel.HEADING_1, spacing: { before: 400 } }),
+          new Paragraph("This Service Agreement is entered into between:"),
+          new Paragraph({ children: [new TextRun({ text: "• Service Provider: ", bold: true }), new TextRun(`${companyName}, Kupandole, Lalitpur`)] }),
+          new Paragraph({ children: [new TextRun({ text: "• Client: ", bold: true }), new TextRun(`${clientName}, ${clientAddress}`)] }),
+          new Paragraph(`Date: ${new Date().toLocaleDateString("en-GB")}`),
+
+          new Paragraph({ text: "2. PROJECT DETAILS", heading: HeadingLevel.HEADING_1, spacing: { before: 300 } }),
+          new Paragraph(`Project Name: ${projectName}`),
+          new Paragraph("Scope: Full automation system including CRM, HR, Attendance, Finance, Payroll, and Analytics"),
+
+          new Paragraph({ text: "3. PROJECT COST & PAYMENT TERMS", heading: HeadingLevel.HEADING_1, spacing: { before: 300 } }),
+          new Paragraph(`Total Project Cost: NPR ${Number(totalCost).toLocaleString()} ${vatIncluded ? "(including 13% VAT)" : "(excluding VAT)"}`),
+          !vatIncluded && new Paragraph(`VAT (13%): NPR ${(Number(totalCost) * 0.13).toLocaleString()}`),
+          new Paragraph(`Grand Total: NPR ${(Number(totalCost) * (vatIncluded ? 1 : 1.13)).toLocaleString()}`),
+          new Paragraph({ text: "Payment Schedule:", bold: true, spacing: { before: 200 } }),
+          new Paragraph("• 40% – Advance payment to initiate project"),
+          new Paragraph("• 30% – After core modules completion"),
+          new Paragraph("• 30% – After final delivery & training"),
+
+          new Paragraph({ text: "4. SCOPE OF WORK", heading: HeadingLevel.HEADING_1, spacing: { before: 300 } }),
+          ...["Admin Panel & Multi-role Access", "CRM (Leads, Clients, Case Files)", "HR & Employee Management", "GPS-based Attendance System", "Finance & Invoicing", "Payroll Automation", "Analytics & Reporting Dashboard", "Deployment, Training & Documentation"]
+            .map(item => new Paragraph(`• ${item}`)),
+
+          new Paragraph({ text: "5. SUPPORT & WARRANTY", heading: HeadingLevel.HEADING_1, spacing: { before: 300 } }),
+          new Paragraph("• Full training for staff (online/offline)"),
+          new Paragraph("• 2 months free maintenance & bug fixes"),
+          includeAMC && new Paragraph("• Optional Annual Maintenance Contract (AMC): 20% per year"),
+
+          new Paragraph({ text: "6. SIGNATURES", heading: HeadingLevel.HEADING_1, spacing: { before: 600 } }),
+          new Paragraph("For and on behalf of the Service Provider:"),
+          new Paragraph("Name: Razu Shrestha"),
+          new Paragraph("Position: Director"),
+          new Paragraph({ text: "_________________________", spacing: { after: 400 } }),
+          new Paragraph("Date: _________________"),
+
+          new Paragraph({ spacing: { before: 600 }, children: [new TextRun("For and on behalf of the Client:")] }),
+          new Paragraph(`Name: ${clientContactPerson || "_________________________"}`),
+          new Paragraph("Position: _________________________"),
+          new Paragraph({ text: "_________________________", spacing: { after: 600 } }),
+          new Paragraph("Date: _________________"),
+
+          new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 800 }, children: [new TextRun({ text: "Thank You!", bold: true, size: 48 })] }),
+        ].filter(Boolean),
+      }],
+    });
+
+    try {
+      const blob = await Packer.toBlob(doc);
+      saveAs(blob, `${clientName.replace(/[^a-z0-9]/gi, "_")}_Service_Agreement.docx`);
+      toast.success("DOCX downloaded!");
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to generate DOCX");
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-6">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Form */}
+        <Card className="shadow-2xl">
+          <CardHeader className="text-center pb-8">
+            <div className="flex justify-center mb-4">
+              <div className="p-4 bg-blue-100 rounded-full">
+                <FileText className="h-12 w-12 text-blue-600" />
+              </div>
+            </div>
+            <CardTitle className="text-3xl font-bold text-blue-900">NepaTronix</CardTitle>
+            <CardTitle className="text-xl text-blue-700">Service Agreement Generator</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Client Name</Label>
+                <Input value={clientName} onChange={(e) => setClientName(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Client Address</Label>
+                <Input value={clientAddress} onChange={(e) => setClientAddress(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Contact Person</Label>
+                <Input value={clientContactPerson} onChange={(e) => setClientContactPerson(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Project Name</Label>
+                <Input value={projectName} onChange={(e) => setProjectName(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Total Cost (NPR)</Label>
+                <Input type="number" value={totalCost} onChange={(e) => setTotalCost(e.target.value)} />
+              </div>
+              <div className="space-y-2 flex items-end gap-6">
+                <div className="flex items-center space-x-2">
+                  <Checkbox id="vat" checked={vatIncluded} onCheckedChange={setVatIncluded} />
+                  <Label htmlFor="vat">Include VAT</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox id="amc" checked={includeAMC} onCheckedChange={setIncludeAMC} />
+                  <Label htmlFor="amc">Include AMC</Label>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-col gap-4">
+              <Button onClick={generatePreview} className="flex-1" size="lg">
+                <Eye className="mr-2 h-5 w-5" /> Generate Preview
+              </Button>
+              <Button onClick={downloadPDF} className="flex-1 bg-green-600 hover:bg-green-700" size="lg">
+                <Download className="mr-2 h-5 w-5" /> Download PDF
+              </Button>
+              <Button onClick={downloadDOCX} className="flex-1 bg-purple-600 hover:bg-purple-700" size="lg">
+                <Download className="mr-2 h-5 w-5" /> Download DOCX
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Live Preview */}
+        <Card className="shadow-2xl overflow-hidden">
+          <div className="bg-blue-600 text-white p-4 text-center font-bold text-lg">
+            Live PDF Preview
+          </div>
+          <div className="h-screen bg-gray-100">
+            {previewBlob ? (
+              <iframe
+                src={previewBlob}
+                width="100%"
+                height="100%"
+                style={{ border: "none" }}
+              />
+            ) : (
+              <div className="flex items-center justify-center h-full">
+                <div className="text-center">
+                  <FileText className="h-24 w-24 mx-auto mb-4 text-gray-300" />
+                  <p className="text-xl text-gray-500">Click &quot;Generate Preview&quot; to see your document</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
